@@ -49,6 +49,7 @@ parser.add_argument('-B', '--B', default=None, type=float, help='overwrite repul
 parser.add_argument('-T', '--T', default='1.08,1.11,4', help='temperature range, default 1.08,1.11,4')
 parser.add_argument('-r', '--rho', default='1,8,71', help='density range, default 1,8,71')
 parser.add_argument('-m', '--mu', action='store_true', help='plot p(mu) rather than p(V)')
+parser.add_argument('--dpi', default=150, type=int, help='resolution (dpi) for image output, default 150')
 parser.add_argument('-s', '--show', action='store_true', help='show results')
 parser.add_argument('-o', '--output', help='write pair function to a file')
 args = parser.parse_args()
@@ -130,6 +131,8 @@ if args.show:
 
     ρ = ρ_arr
 
+    fig, ax = plt.subplots(figsize=(6, 4), dpi=args.dpi)
+
     for T in T_arr:
         df2 = df[df['T']==T]
         p_ref = df2.p_ref
@@ -140,12 +143,12 @@ if args.show:
         μ = T*ln(ρ) + μ_ref + μ_hta
         p = ρ*T + p_ref + p_hta
         x = μ if args.mu else 1/(ρ*σ**3)
-        plt.plot(x, p, label=f'$T = {T:0.2f}$')
+        ax.plot(x, p, label=f'$T = {T:0.2f}$')
 
     xlabel = r'$\mu$' if args.mu else r'$V/N\sigma^3$'
-    plt.xlabel(xlabel)
-    plt.ylabel(r'$P$')
-    plt.legend()
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(r'$P$', rotation=0)
+    ax.legend()
     plt.show()
 
 if args.output:

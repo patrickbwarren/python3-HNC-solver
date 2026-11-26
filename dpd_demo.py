@@ -44,6 +44,7 @@ import argparse
 import numpy as np
 from numpy import pi as π
 from pyHNC import Grid, PicardHNC, truncate_to_zero
+from scipy.integrate import simpson
 
 parser = argparse.ArgumentParser(description='DPD HNC calculator')
 pyHNC.add_grid_args(parser)
@@ -98,15 +99,15 @@ h, c, hq = soln.hr, soln.cr, soln.hq # extract for use in a moment
 
 e_mf = p_mf = π*A*ρ**2/30
 
-e_xc = 2*π*ρ**2 * np.trapz(r**2*φ*h, dx=Δr)
+e_xc = 2*π*ρ**2 * simpson(r**2*φ*h, r)
 e_ex = e_mf + e_xc
 e = 3*ρ/2 + e_ex
 
-p_xc = 2*π*ρ**2/3 * np.trapz(r**3*f*h, dx=Δr)
+p_xc = 2*π*ρ**2/3 * simpson(r**3*f*h, r)
 p_ex = p_mf + p_xc
 p = ρ + p_ex
 
-μ_ex = 4*π*ρ * np.trapz(r**2*(h*(h-c)/2 - c), dx=Δr)
+μ_ex = 4*π*ρ * simpson(r**2*(h*(h-c)/2 - c), r)
 μ = np.log(ρ) + μ_ex
 
 # Coupling constant integration for the free energy
@@ -118,7 +119,7 @@ p = ρ + p_ex
 def excess(λ):
     '''Return the excess correlation energy with coupling λ'''
     h = 0 if λ == 0 else solver.solve(λ*φ, ρ).hr # presumed will converge !
-    e_xc = 2*π*ρ**2 * np.trapz(r**2*φ*h, dx=Δr) # the integral above
+    e_xc = 2*π*ρ**2 * simpson(r**2*φ*h, r) # the integral above
     if args.verbose and args.verbose > 1:
         print(f'{args.script}: excess: λ = {λ:0.3f}, e_xc = {e_xc:f}')
     return e_xc
@@ -126,7 +127,7 @@ def excess(λ):
 λ_arr = np.linspace(0, 1, 1+round(1/args.dlambda))
 dλ = pyHNC.grid_spacing(λ_arr)
 e_xc_arr = np.array([excess(λ) for λ in np.flip(λ_arr)]) # descend, to assure convergence
-f_xc = np.trapz(e_xc_arr, dx=dλ) # the coupling constant integral
+f_xc = pyHNC.trapz(e_xc_arr, dx=dλ) # the coupling constant integral
 f_ex = e_mf + f_xc # f_mf = e_mf in this case
 
 closure = 'EXP' if args.exp else 'RPA' if args.rpa else 'HNC'

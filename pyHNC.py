@@ -25,6 +25,16 @@ import pyfftw
 import argparse
 import numpy as np
 
+# Temporary fixes whilst sort out deprecated np.trapz function
+
+def trapz_integrand(y, dx=1):
+    '''Implement trapezium rule and return integrand'''
+    return dx * np.pad(0.5*(y[1:]+y[:-1]), (1, 0)) # pad with zero at start
+
+def trapz(y, dx=1):
+    '''Return the trapezium rule integral, drop-in replacement for np.trapz'''
+    return trapz_integrand(y, dx=dx).sum()
+
 version = '1.0' # for reporting purposes
 
 # Provide a grid as a working platform.  This is the pair of arrays
@@ -114,7 +124,7 @@ class PicardHNC:
             cr = self.alpha * cr_new + (1-self.alpha) * cr # apply a Picard mixing rule
             if any(np.isnan(cr)): # break early if something blows up
                 break
-            self.error = np.sqrt(np.trapz((cr_new - cr)**2, dx=self.grid.deltar)) # convergence test
+            self.error = np.sqrt(trapz((cr_new - cr)**2, dx=self.grid.deltar)) # convergence test
             self.converged = self.error < self.tol
             if monitor and (i % self.nmonitor == 0 or self.converged):
                 iter_s = f'{self_name}: Picard iteration %{len(str(self.npicard))}d,' % i
@@ -346,11 +356,3 @@ def truncate_to_zero(v, r, rc=1):
 def grid_spacing(x):
     '''Utility to return the grid space assuming the array is evenly spaced'''
     return x[1] - x[0]
-
-def trapz_integrand(y, dx=1):
-    '''Implement trapezium rule and return integrand'''
-    return dx * np.pad(0.5*(y[1:]+y[:-1]), (1, 0)) # pad with zero at start
-
-def trapz(y, dx=1):
-    '''Return the trapezium rule integral, drop-in replacement for np.trapz'''
-    return trapz_integrand(y, dx=dx).sum()

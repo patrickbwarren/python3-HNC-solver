@@ -35,6 +35,7 @@ import numpy as np
 import pandas as pd
 from numpy import pi as π
 from pyHNC import Grid, PicardHNC, truncate_to_zero, df_to_agr
+from scipy.integrate import simpson
 import matplotlib.pyplot as plt
 
 gw_data_df = pd.DataFrame([[0.0, 0.038], [1.5, 0.075], [2.5, 0.089], [3.0, 0.092], [3.5, 0.095],
@@ -54,7 +55,7 @@ solver = PicardHNC(grid)
 hnc_data = []
 for ρ in np.linspace(0.0, 10.0, 41)[1:]: # omit rho = 0.0
     hr = solver.solve(φ, ρ).hr
-    pexbyArho2 = 2*π/3 * (1/20 + np.trapz(r**3*fbyA*hr, dx=Δr))
+    pexbyArho2 = 2*π/3 * (1/20 + simpson(r**3*fbyA*hr, r))
     p = ρ+ A*ρ**2*pexbyArho2
     hnc_data.append([ρ, p, pexbyArho2, solver.error])
 
